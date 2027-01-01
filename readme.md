@@ -33,7 +33,7 @@ local path = minetest.get_worldpath() .. "/mymap"
 minetest.mkdir(path)
 
 -- register the backend
-mapsync.register_backend("my-backend", {
+mapsync.register_backend({
     path = path
 })
 ```
@@ -42,7 +42,7 @@ To store it in a mod-folder:
 ```lua
 -- store and load the map in the "map" folder of the "my-mod" mod:
 -- NOTE: the `mapsync` mod needs to be in the `secure.trusted_mods` setting for write-access
-mapsync.register_backend("my-backend", {
+mapsync.register_backend({
     path = minetest.get_modpath("my-mod") .. "/map"
 })
 ```
@@ -50,19 +50,6 @@ mapsync.register_backend("my-backend", {
 To save the map you can either turn on autosave with `/mapsync_autosave on` or manually save on or multiple chunks with `/mapsync_save [chunk-range]`.
 
 The saved chunks will now automatically be loaded if the destination area is generated (on mapgen).
-
-## Restricting the backend to a world-region
-
-The backend can implement the `select` function to only synchronize a subset of the world:
-```lua
-mapsync.register_backend("my-backend", {
-    path = minetest.get_worldpath() .. "/mymap",
-    select = function(chunk_pos)
-        -- only save/load chunks between the 10 and -10 y-chunk layer
-        return chunk_pos.y < 10 and chunk_pos.y > -10
-    end
-})
-```
 
 ## Only one backend
 

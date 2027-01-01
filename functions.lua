@@ -54,7 +54,7 @@ end
 
 -- returns the mtime of the backend chunk
 function mapsync.get_backend_chunk_mtime(chunk_pos)
-	local backend_def = mapsync.get_backend(chunk_pos)
+	local backend_def = mapsync.get_backend()
     if not backend_def then
         return
     end

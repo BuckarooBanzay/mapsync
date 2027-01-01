@@ -49,7 +49,7 @@ local function update_player_hud(player)
 
 	local ppos = player:get_pos()
 	local chunk_pos = mapsync.get_chunkpos(ppos)
-	local backend = mapsync.get_backend(chunk_pos)
+	local backend = mapsync.get_backend()
 
 	local txt = "Mapsync: "
 	if mapsync.autosave then
@@ -61,21 +61,11 @@ local function update_player_hud(player)
 	end
 
 	-- provide some info about the current chunk and available backend
-	local txt2 = string.format("Chunk: %s, Backend: ", minetest.pos_to_string(chunk_pos))
+	local txt2 = string.format("Chunk: %s, Backend: %s",
+		minetest.pos_to_string(chunk_pos), backend and "available" or "<none>")
 
-	if backend then
-		txt2 = txt2 .. "'" .. backend.name .. "'"
-	else
-		txt2 = txt2 .. "<none>"
-	end
-
-	if backend then
-		-- backend available
-		player:hud_change(data.text2, "number", 0x00FF00)
-	else
-		-- no backend available
-		player:hud_change(data.text2, "number", 0xFF0000)
-	end
+	-- green: backend available, red: no backend
+	player:hud_change(data.text2, "number", backend and 0x00FF00 or 0xFF0000)
 
 	player:hud_change(data.text, "text", txt)
 	player:hud_change(data.text2, "text", txt2)
