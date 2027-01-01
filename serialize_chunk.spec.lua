@@ -42,3 +42,43 @@ mtt.register("serialize and deserialize chunk", function(callback)
 
     callback()
 end)
+
+mtt.register("serialize emptied chunk", function(callback)
+    -- far above the terrain
+    local chunk_pos = { x=0, y=20, z=0 }
+    local filename = minetest.get_worldpath() .. "/emptied_chunk.zip"
+    local mb_pos1, mb_pos2 = mapsync.get_mapblock_bounds_from_chunk(chunk_pos)
+    local node_pos = mapsync.get_node_bounds_from_mapblock(mb_pos1)
+    local _, max_pos = mapsync.get_node_bounds_from_mapblock(mb_pos2)
+
+    minetest.emerge_area(node_pos, max_pos, function(_, _, calls_remaining)
+        if calls_remaining > 0 then
+            return
+        end
+
+        -- never saved and empty: no file
+        assert(mapsync.serialize_chunk(chunk_pos, filename))
+        assert(not mapsync.get_manifest(filename))
+
+        -- with content
+        minetest.set_node(node_pos, { name = "default:mese" })
+        assert(mapsync.serialize_chunk(chunk_pos, filename))
+        assert(mapsync.get_manifest(filename).node_mapping["default:mese"])
+
+        -- emptied again: stale content is gone
+        minetest.set_node(node_pos, { name = "air" })
+        assert(mapsync.serialize_chunk(chunk_pos, filename))
+        local chunk = mapsync.parse_chunk(filename)
+        assert(chunk)
+        assert(not chunk.manifest.node_mapping["default:mese"])
+        assert(#chunk.manifest.block_pos == 1)
+        local air_id = minetest.get_content_id("air")
+        for _, mapblock in pairs(chunk.mapblocks) do
+            for _, node_id in ipairs(mapblock.node_ids) do
+                assert(node_id == air_id)
+            end
+        end
+
+        callback()
+    end)
+end)
