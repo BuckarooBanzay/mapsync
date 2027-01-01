@@ -88,6 +88,14 @@ Archive:  chunk_(2,0,1).zip
 Maps that were changed independently can be merged with the [mapsync-merge](./mapsync-merge/readme.md) tool,
 either as a git merge-driver or on plain directories.
 
+Conflicts can be resolved ingame (requires the same mods as the map):
+* `/mapsync_conflicts` lists all conflicts
+* `/mapsync_conflict [number]` teleports to the next or given conflict. This reloads the chunk from the backend
+  if the world has another version of it, unsaved changes in there are lost.
+* `/mapsync_resolve base|ours|theirs` shows the nodes of that side, the surroundings can also be edited manually
+* `/mapsync_resolve accept` saves the chunk with the nodes as they are now and continues with the next conflict
+* `/mapsync_resolve delete` deletes the chunk, if it was deleted on one side and changed on the other
+
 # Commands
 
 * `mapsync_autosave [on|off]` enable or disable the autosave process

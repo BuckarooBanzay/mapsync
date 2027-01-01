@@ -42,7 +42,8 @@ Git only calls the driver for chunks that changed on both sides. Merges on the G
 
 Conflicting nodes are taken from `ours`, everything else is merged. The affected nodes are written to
 `chunk_(x,y,z).conflicts.json` next to the chunk: adjacent nodes are grouped, with world-positions
-and the contents of all three sides. Remove the file after resolving the conflicts, don't commit it.
+and the contents of all three sides. They can be resolved ingame, see the [mapsync readme](../readme.md#merging),
+which also removes the file afterwards. Don't commit it.
 
 Exit codes: `0` merged, `1` merged with conflicts, `2` error (the driver leaves `ours` unchanged).
 
