@@ -3,10 +3,20 @@ local global_env = ...
 -- local vars for faster access
 local char, encode_uint16, insert = string.char, mapsync.encode_uint16, table.insert
 
+local function file_exists(filename)
+    local f = global_env.io.open(filename, "rb")
+    if f then
+        f:close()
+        return true
+    end
+    return false
+end
+
 function mapsync.serialize_chunk(chunk_pos, filename)
 
     local chunk_empty = true
     local blockdata_list = {}
+    local first_blockdata
     local node_mapping = {}
 
     -- collect all non-empty block-datas
@@ -17,6 +27,7 @@ function mapsync.serialize_chunk(chunk_pos, filename)
                 local mapblock_pos = {x=x, y=y, z=z}
                 local blockdata = mapsync.serialize_mapblock(mapblock_pos, node_mapping)
                 blockdata.rel_pos = vector.subtract(mapblock_pos, min)
+                first_blockdata = first_blockdata or blockdata
 
                 if not blockdata.empty then
                     chunk_empty = false
@@ -26,19 +37,23 @@ function mapsync.serialize_chunk(chunk_pos, filename)
         end
     end
 
-    if chunk_empty then
-        -- skip empty chunks
-        return true
-    end
-
     local node_mapping_count = 0
     for _ in pairs(node_mapping) do
         node_mapping_count = node_mapping_count + 1
     end
 
-    if node_mapping_count == 1 and node_mapping["air"] then
-        -- only light changed and just air, skip
-        return true
+    -- nothing but air, possibly with changed light
+    local only_air = node_mapping_count == 1 and node_mapping["air"]
+
+    if chunk_empty or only_air then
+        if not file_exists(filename) then
+            -- skip empty chunks
+            return true
+        end
+
+        -- the chunk was saved before and got emptied since then: overwrite the stale contents
+        -- with a single air-only mapblock (an empty `block_pos` list can't be represented in json)
+        blockdata_list = { first_blockdata }
     end
 
     -- open zip for writing
