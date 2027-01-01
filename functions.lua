@@ -1,15 +1,4 @@
 
--- returns a list of backends available for that position
-function mapsync.select_backends(mapblock_pos)
-    local backends = {}
-    for _, backend_def in pairs(mapsync.get_backends()) do
-        if backend_def.select(mapblock_pos) then
-            table.insert(backends, backend_def)
-        end
-    end
-    return backends
-end
-
 function mapsync.sort_pos(pos1, pos2)
 	pos1 = {x=pos1.x, y=pos1.y, z=pos1.z}
 	pos2 = {x=pos2.x, y=pos2.y, z=pos2.z}
@@ -65,7 +54,7 @@ end
 
 -- returns the mtime of the backend chunk
 function mapsync.get_backend_chunk_mtime(chunk_pos)
-	local backend_def = mapsync.select_backend(chunk_pos)
+	local backend_def = mapsync.get_backend(chunk_pos)
     if not backend_def then
         return
     end
@@ -147,10 +136,6 @@ function mapsync.deep_compare(tbl1, tbl2)
 	end
 
 	return false
-end
-
-function mapsync.get_chunk_json_path(prefix, chunk_pos)
-    return prefix .. "/chunk_" .. minetest.pos_to_string(chunk_pos) .. ".json"
 end
 
 function mapsync.get_chunk_zip_path(prefix, chunk_pos)

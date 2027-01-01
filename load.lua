@@ -1,6 +1,6 @@
 
 function mapsync.load(chunk_pos, vmanip)
-    local backend_def = mapsync.select_backend(chunk_pos)
+    local backend_def = mapsync.get_backend(chunk_pos)
     if not backend_def then
         return true, "No backend available"
     end

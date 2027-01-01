@@ -1,57 +1,30 @@
 
--- name => backend_def
-local backends = {}
+-- singleton
+local backend_def
 
--- register a map backend
-function mapsync.register_backend(name, backend_def)
-    -- apply defaults
-    backend_def.type = backend_def.type or "fs"
+-- register the map backend, only one is supported
+function mapsync.register_backend(name, def)
+    if backend_def then
+        error("[mapsync] backend '" .. backend_def.name ..
+            "' is already registered, can't register '" .. name .. "'")
+    end
 
     minetest.log("action", "[mapsync] registering backend '" .. name ..
-        "' with type '" .. backend_def.type ..
         "' from mod: '" .. (minetest.get_current_modname() or "<nil>") .. "'")
 
-    backend_def.name = name
-    -- default to always-on backend if no selector specified
-    backend_def.select = backend_def.select or function() return true end
-
-    -- register
-    backends[name] = backend_def
+    def.name = name
+    backend_def = def
 end
 
--- unregisters a backend
-function mapsync.unregister_backend(name)
-    minetest.log("action", "[mapsync] unregistering backend '" .. name .. "'")
-    backends[name] = nil
+-- unregisters the map backend
+function mapsync.unregister_backend()
+    backend_def = nil
 end
 
--- returns all backends
-function mapsync.get_backends()
-    return backends
-end
-
--- returns the backend by name or nil
-function mapsync.get_backend(name)
-    return backends[name]
-end
-
--- returns the matched backends
-function mapsync.select_backends(chunk_pos)
-    local matched_backends = {}
-    for name, backend_def in pairs(backends) do
-        if backend_def.select(chunk_pos) then
-            matched_backends[name] = backend_def
-        end
-    end
-    return matched_backends
-end
-
--- returns the first match or nil
-function mapsync.select_backend(chunk_pos)
-    for _, backend_def in pairs(backends) do
-        if backend_def.select(chunk_pos) then
-            return backend_def
-        end
+-- returns the backend if it covers the chunk, nil otherwise
+function mapsync.get_backend(chunk_pos)
+    if backend_def and (not backend_def.select or backend_def.select(chunk_pos)) then
+        return backend_def
     end
 end
 

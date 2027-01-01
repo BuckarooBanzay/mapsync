@@ -167,7 +167,6 @@ end)
 mtt.register("mapsync chunk paths", function(callback)
     local pos = {x=1, y=-2, z=3}
     assert(mapsync.get_chunk_zip_path("/foo", pos) == "/foo/chunk_(1,-2,3).zip")
-    assert(mapsync.get_chunk_json_path("/foo", pos) == "/foo/chunk_(1,-2,3).json")
 
     callback()
 end)

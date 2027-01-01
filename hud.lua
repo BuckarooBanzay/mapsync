@@ -49,7 +49,7 @@ local function update_player_hud(player)
 
 	local ppos = player:get_pos()
 	local chunk_pos = mapsync.get_chunkpos(ppos)
-	local backend = mapsync.select_backend(chunk_pos)
+	local backend = mapsync.get_backend(chunk_pos)
 
 	local txt = "Mapsync: "
 	if mapsync.autosave then
@@ -64,7 +64,7 @@ local function update_player_hud(player)
 	local txt2 = string.format("Chunk: %s, Backend: ", minetest.pos_to_string(chunk_pos))
 
 	if backend then
-		txt2 = txt2 .. string.format("'%s' [%s]", backend.name, backend.type)
+		txt2 = txt2 .. "'" .. backend.name .. "'"
 	else
 		txt2 = txt2 .. "<none>"
 	end

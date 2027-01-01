@@ -4,13 +4,16 @@ local function save_worker(ctx)
     if not chunk_pos then
         -- done
         minetest.chat_send_player(ctx.playername, "Async saving done with " .. ctx.count .. " chunks")
+    elseif not mapsync.get_backend(chunk_pos) then
+        -- not covered by the backend, skip
+        minetest.after(0, save_worker, ctx)
     else
         -- save pos
         local success, err_msg = mapsync.save(chunk_pos)
         if not success then
             minetest.chat_send_player(
                 ctx.playername,
-                "Saving of chunk " .. minetest.pos_to_string(chunk_pos) .. "failed with: " .. err_msg
+                "Saving of chunk " .. minetest.pos_to_string(chunk_pos) .. " failed with: " .. err_msg
             )
         else
             minetest.chat_send_player(
@@ -65,9 +68,9 @@ minetest.register_chatcommand("mapsync_save", {
 })
 
 function mapsync.save(chunk_pos)
-    local backend_def = mapsync.select_backend(chunk_pos)
+    local backend_def = mapsync.get_backend(chunk_pos)
     if not backend_def then
-        return true, "No backend available"
+        return false, "No backend available"
     end
 
     -- direct save

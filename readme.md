@@ -64,11 +64,9 @@ mapsync.register_backend("my-backend", {
 })
 ```
 
-## Registering multiple backends
+## Only one backend
 
-Multiple backends can be registered as long as the `select` function is returning an area exclusive to each other (no overlapping regions)
-
-Otherwise the save/load mechanism won't be deterministic
+Only one map backend can be registered, a second `mapsync.register_backend` call raises an error.
 
 # Storage
 
