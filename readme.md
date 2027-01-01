@@ -83,6 +83,11 @@ Archive:  chunk_(2,0,1).zip
 * `mapdata.bin` the mapdata (node-ids, param1, param2)
 * `manifest.json` the node-id mappings and mapblock-placements inside the exported chunk
 
+# Merging
+
+Maps that were changed independently can be merged with the [mapsync-merge](./mapsync-merge/readme.md) tool,
+either as a git merge-driver or on plain directories.
+
 # Commands
 
 * `mapsync_autosave [on|off]` enable or disable the autosave process
