@@ -36,7 +36,8 @@ local function group(pos)
     }
 end
 
-mtt.register("resolve conflicts", function(callback)
+-- with a timeout that is longer than the map save-interval, see `delete_chunk_verified`
+mtt.register("resolve conflicts", { timeout = 30, func = function(callback)
     local chunk_pos = { x=0, y=21, z=0 }
     setup("conflicts", chunk_pos, function(pos)
         return { chunk_pos = chunk_pos, groups = { group(pos), group(vector.add(pos, 5)) } }
@@ -48,10 +49,14 @@ mtt.register("resolve conflicts", function(callback)
 
         -- an outdated world gets reloaded
         minetest.set_node(pos, { name = "default:dirt" })
+        -- in a mapblock that isn't in the chunk-file
+        local stale_pos = vector.add(pos, 40)
+        minetest.set_node(stale_pos, { name = "default:dirt" })
         mapsync.prepare_conflict_chunk(chunk_pos, function(success, reloaded)
             assert(success, reloaded)
             assert(reloaded)
             assert(minetest.get_node(pos).name == "default:mese")
+            assert(minetest.get_node(stale_pos).name == "air")
 
             -- switch sides
             assert(mapsync.apply_conflict_side(conflicts[1].group, "theirs"))
@@ -93,7 +98,7 @@ mtt.register("resolve conflicts", function(callback)
             callback()
         end)
     end)
-end)
+end })
 
 mtt.register("resolve deleted chunk", function(callback)
     local chunk_pos = { x=0, y=22, z=0 }
