@@ -49,6 +49,36 @@ function mapsync.get_conflicts()
     return list
 end
 
+-- returns true if at least one mapblock of the chunk is loaded
+local function is_chunk_loaded(chunk_pos)
+    local min, max = mapsync.get_mapblock_bounds_from_chunk(chunk_pos)
+    for x=min.x,max.x do
+        for y=min.y,max.y do
+            for z=min.z,max.z do
+                if minetest.get_node_or_nil({ x=x*16, y=y*16, z=z*16 }) then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- Deletes the chunk and verifies it: some engine versions (5.18.1 for example) can't delete mapblocks
+-- that aren't written to the database yet, they stay in memory. Retries until the engine has saved them.
+-- callback: function(success)
+local function delete_chunk_verified(chunk_pos, callback, attempts)
+    attempts = attempts or 15
+    mapsync.delete_chunk(chunk_pos)
+    if not is_chunk_loaded(chunk_pos) then
+        callback(true)
+    elseif attempts > 1 then
+        minetest.after(1, delete_chunk_verified, chunk_pos, callback, attempts - 1)
+    else
+        callback(false)
+    end
+end
+
 --- makes sure that the world contains the current chunk-file, reloads the chunk if it doesn't.
 -- Saving exports the whole chunk, an outdated one in the world would overwrite the merged file.
 -- @param callback called with (true, reloaded) or (false, err_msg)
@@ -66,16 +96,24 @@ function mapsync.prepare_conflict_chunk(chunk_pos, callback)
         end
     end
 
-    local reload = mapsync.get_world_chunk_mtime(chunk_pos) ~= manifest.mtime
-    if reload then
-        mapsync.delete_chunk(chunk_pos)
+    local function emerge(reloaded)
+        mapsync.emerge_chunk(chunk_pos, function()
+            if mapsync.get_world_chunk_mtime(chunk_pos) ~= manifest.mtime then
+                return callback(false, "chunk could not be loaded")
+            end
+            callback(true, reloaded)
+        end)
     end
 
-    mapsync.emerge_chunk(chunk_pos, function()
-        if mapsync.get_world_chunk_mtime(chunk_pos) ~= manifest.mtime then
-            return callback(false, "chunk could not be loaded")
+    if mapsync.get_world_chunk_mtime(chunk_pos) == manifest.mtime then
+        return emerge(false)
+    end
+
+    delete_chunk_verified(chunk_pos, function(success)
+        if not success then
+            return callback(false, "the outdated chunk could not be removed from the world, try again later")
         end
-        callback(true, reload)
+        emerge(true)
     end)
 end
 
@@ -193,6 +231,11 @@ function mapsync.delete_conflict_chunk(conflict)
     if not success then
         return false, err_msg
     end
-    mapsync.delete_chunk(conflict.chunk_pos)
+    delete_chunk_verified(conflict.chunk_pos, function(deleted)
+        if not deleted then
+            minetest.log("warning", "[mapsync] could not remove chunk " ..
+                minetest.pos_to_string(conflict.chunk_pos) .. " from the world")
+        end
+    end)
     return remove_conflict_file(conflict.chunk_pos)
 end
