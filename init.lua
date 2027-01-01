@@ -50,6 +50,10 @@ loadfile(MP.."/serialize_chunk.lua")(global_env)
 loadfile(MP.."/parse_chunk.lua")(global_env)
 loadfile(MP.."/deserialize_chunk.lua")(global_env)
 
+-- merge conflicts
+loadfile(MP.."/conflicts.lua")(global_env)
+dofile(MP.."/conflict_commands.lua")
+
 -- mod integrations
 if minetest.get_modpath("travelnet") then
 	dofile(MP.."/integrations/travelnet.lua")
@@ -78,4 +82,5 @@ if minetest.get_modpath("mtt") and mtt.enabled then
 	dofile(MP.."/serialize_chunk.spec.lua")
 	dofile(MP.."/serialize_mapblock.spec.lua")
 	dofile(MP.."/localize_nodeids.spec.lua")
+	dofile(MP.."/conflicts.spec.lua")
 end
